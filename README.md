@@ -1,6 +1,6 @@
 # Fintura: Intelligent Transaction Parsing Engine
 
-[![Next.js](https://img.shields.io/badge/next.js-v15.0-black?logo=nextdotjs&style=flat-square)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/next.js-v16-black?logo=nextdotjs&style=flat-square)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/fastapi-v0.111-009688?logo=fastapi&style=flat-square&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Supabase](https://img.shields.io/badge/supabase-v2.0-3ECF8E?logo=supabase&style=flat-square&logoColor=white)](https://supabase.com/)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](LICENSE)
@@ -30,7 +30,7 @@ graph TD
 ```
 
 ## Technology Stack
-- **Frontend:** Next.js 15, React 19, TypeScript, TailwindCSS
+- **Frontend:** Next.js 16, React 19, TypeScript, TailwindCSS
 - **Backend Service:** FastAPI, Python 3.12, Uvicorn
 - **Data Engineering:** Pandas, NumPy, pdfplumber
 - **Infrastructure:** Supabase, Docker, GitHub Actions
@@ -39,7 +39,7 @@ graph TD
 ```text
 fintura/
 ├── apps/
-│   ├── web/                     # Next.js 15 App Router Frontend
+│   ├── web/                     # Next.js 16 App Router Frontend
 │   └── parser-service/          # Python 3.12 Document Parsing API
 ├── supabase/                    # Supabase Database Migrations
 ├── .github/                     # Automated CI/CD Actions
