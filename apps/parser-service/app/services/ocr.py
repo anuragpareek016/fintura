@@ -1,8 +1,11 @@
 import os
 import json
+import logging
 import google.generativeai as genai
 from pydantic import BaseModel, Field
 from typing import List, Optional
+
+logger = logging.getLogger(__name__)
 
 class InvoiceItemSchema(BaseModel):
     description: str = Field(description="Description of the item or service")
@@ -35,8 +38,8 @@ def extract_invoice_data(file_bytes: bytes, mime_type: str) -> dict:
     """
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        print("GEMINI_API_KEY not found. Using fallback mock extraction.")
-        return get_fallback_mock_data()
+        logger.error("GEMINI_API_KEY is not configured; invoice OCR cannot run.")
+        raise RuntimeError("GEMINI_API_KEY is not configured; invoice OCR cannot run.")
         
     try:
         genai.configure(api_key=api_key)
@@ -66,44 +69,6 @@ def extract_invoice_data(file_bytes: bytes, mime_type: str) -> dict:
         return json.loads(response.text)
         
     except Exception as e:
-        print(f"Gemini API extraction failed: {e}. Falling back to mock data.")
-        return get_fallback_mock_data()
+        logger.exception("Gemini API invoice extraction failed")
+        raise RuntimeError(f"Gemini API invoice extraction failed: {e}") from e
 
-def get_fallback_mock_data() -> dict:
-    """
-    Returns high-quality mock data when Gemini API is unavailable or key is missing.
-    """
-    return {
-        "invoice_number": "INV-2026-MOCK",
-        "invoice_date": "2026-05-25",
-        "due_date": "2026-06-25",
-        "vendor_name": "ACME Technologies Pvt Ltd",
-        "vendor_address": "Block 5, Koramangala Outer Ring Road, Bangalore, Karnataka, 560034",
-        "vendor_tax_id": "29AAAAA1111A1Z0",
-        "customer_name": "Fintura Corp",
-        "customer_address": "TechHub Offices, BKC, Mumbai, Maharashtra, 400051",
-        "customer_tax_id": "27BBBBB2222B1Z3",
-        "subtotal": 12500.0,
-        "tax_amount": 2250.0,
-        "discount": 500.0,
-        "total_amount": 14250.0,
-        "currency": "INR",
-        "items": [
-            {
-                "description": "Cloud Servers - Compute Instance Large",
-                "quantity": 2.0,
-                "unit_price": 5000.0,
-                "tax_rate": 18.0,
-                "tax_amount": 1800.0,
-                "total": 11800.0
-            },
-            {
-                "description": "Premium Database Storage Add-on",
-                "quantity": 1.0,
-                "unit_price": 2500.0,
-                "tax_rate": 18.0,
-                "tax_amount": 450.0,
-                "total": 2950.0
-            }
-        ]
-    }
