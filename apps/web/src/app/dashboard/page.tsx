@@ -3,8 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase-client';
+import type { User } from '@supabase/supabase-js';
 import { Eye, X, Search, Download, Edit2, Check, FileText, FileSpreadsheet, TrendingUp, ShieldCheck, Mail, Trash2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
+
+interface Profile {
+  organization_id: string;
+  organizations?: { name?: string } | null;
+}
 
 interface Job {
   id: string;
@@ -86,8 +92,8 @@ const hasTimeComponent = (dateStr: string) => {
 };
 
 export default function DashboardPage() {
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
@@ -237,7 +243,7 @@ export default function DashboardPage() {
           setUploading(false);
           return;
         }
-        const orgId = profile.organization_id;
+        const orgId = profile?.organization_id;
         
         // 1. Create a job record in Supabase (PENDING status)
         const { data: job, error: jobErr } = await supabase
@@ -286,8 +292,8 @@ export default function DashboardPage() {
         }
 
         router.push(`/review/${job.id}`);
-      } catch (err: any) {
-        setErrorMsg(err.message || 'Failed to upload and parse statement.');
+      } catch (err) {
+        setErrorMsg((err instanceof Error ? err.message : '') || 'Failed to upload and parse statement.');
         setUploading(false);
       }
     } else if (activeModule === 'invoice') {
@@ -305,7 +311,7 @@ export default function DashboardPage() {
           setUploading(false);
           return;
         }
-        const orgId = profile.organization_id;
+        const orgId = profile?.organization_id;
         
         // 1. Create an invoice record in Supabase (PENDING status)
         const { data: inv, error: invErr } = await supabase
@@ -362,8 +368,8 @@ export default function DashboardPage() {
           ...prev
         ]);
         setUploading(false);
-      } catch (err: any) {
-        setErrorMsg(err.message || 'Failed to upload and parse invoice.');
+      } catch (err) {
+        setErrorMsg((err instanceof Error ? err.message : '') || 'Failed to upload and parse invoice.');
         setUploading(false);
       }
     }
@@ -413,9 +419,9 @@ export default function DashboardPage() {
       if (previewInvoice?.id === invoice.id) {
         setPreviewInvoice(null);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error deleting invoice:", err);
-      alert(err.message || "Failed to delete the invoice.");
+      alert((err instanceof Error ? err.message : '') || "Failed to delete the invoice.");
     }
   };
 
@@ -480,9 +486,9 @@ export default function DashboardPage() {
 
       // 5. Clear selection
       setSelectedInvoiceIds([]);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error bulk deleting invoices:", err);
-      alert(err.message || "Failed to delete selected invoices.");
+      alert((err instanceof Error ? err.message : '') || "Failed to delete selected invoices.");
     }
   };
 
@@ -523,12 +529,12 @@ export default function DashboardPage() {
     }
   };
 
-  const handleInvoiceMetadataChange = (field: keyof Invoice, value: any) => {
+  const handleInvoiceMetadataChange = (field: keyof Invoice, value: Invoice[keyof Invoice]) => {
     if (!previewInvoice) return;
     setPreviewInvoice(prev => prev ? { ...prev, [field]: value } : null);
   };
 
-  const handleInvoiceItemChange = (itemId: string, field: keyof InvoiceItem, value: any) => {
+  const handleInvoiceItemChange = (itemId: string, field: keyof InvoiceItem, value: InvoiceItem[keyof InvoiceItem]) => {
     setPreviewInvoiceItems(prev =>
       prev.map(item => {
         if (item.id === itemId) {
@@ -611,7 +617,7 @@ export default function DashboardPage() {
       // Update local invoices list
       setInvoices(prev => prev.map(inv => inv.id === previewInvoice.id ? previewInvoice : inv));
       alert("Changes saved successfully!");
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error saving invoice changes:", err);
       alert("Failed to save changes. Please try again.");
     } finally {
@@ -736,9 +742,9 @@ export default function DashboardPage() {
       if (previewJob?.id === job.id) {
         setPreviewJob(null);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error deleting job:", err);
-      alert(err.message || "Failed to delete the statement.");
+      alert((err instanceof Error ? err.message : '') || "Failed to delete the statement.");
     }
   };
 
@@ -803,9 +809,9 @@ export default function DashboardPage() {
 
       // 5. Clear selection
       setSelectedJobIds([]);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error bulk deleting jobs:", err);
-      alert(err.message || "Failed to delete selected statements.");
+      alert((err instanceof Error ? err.message : '') || "Failed to delete selected statements.");
     }
   };
 
@@ -836,9 +842,9 @@ export default function DashboardPage() {
 
       if (error) throw error;
       setPreviewTransactions(data || []);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error fetching preview transactions:", err);
-      setPreviewError(err.message || "Failed to load transactions.");
+      setPreviewError((err instanceof Error ? err.message : '') || "Failed to load transactions.");
     } finally {
       setPreviewLoading(false);
     }
@@ -866,7 +872,7 @@ export default function DashboardPage() {
         prev.map(tx => (tx.id === id ? { ...tx, cleaned_party: previewEditParty || null, transaction_mode: previewEditMode || null } : tx))
       );
       setPreviewEditingId(null);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error saving inline edit in preview:", err);
     }
   };
@@ -1647,7 +1653,7 @@ export default function DashboardPage() {
                       <span className="text-[9px] text-slate-500">Sort Order</span>
                       <select
                         value={previewSortOrder}
-                        onChange={(e: any) => setPreviewSortOrder(e.target.value)}
+                        onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPreviewSortOrder(e.target.value as 'ASC' | 'DESC')}
                         className="mt-1 w-full rounded-md border border-slate-900 bg-slate-900/30 px-2 py-1 text-[10px] text-slate-400 outline-none focus:border-violet-500"
                       >
                         <option value="ASC">Oldest First</option>
@@ -1694,7 +1700,7 @@ export default function DashboardPage() {
                   </div>
                   <select
                     value={previewFilterMode}
-                    onChange={(e: any) => setPreviewFilterMode(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPreviewFilterMode(e.target.value)}
                     className="rounded-lg border border-slate-900 bg-slate-900/30 px-3 py-1.5 text-[11px] text-slate-300 outline-none"
                   >
                     <option value="ALL">All Modes</option>

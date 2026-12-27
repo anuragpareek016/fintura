@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 
 SUPPORTED_MODES = ["RTGS", "NEFT", "IMPS", "UPI", "ACH", "CMS", "CHQ", "DD", "IFT", "FT", "TRF"]
 
@@ -136,7 +137,7 @@ def parse_transaction(raw_narration: str) -> dict:
         mode = "UNKNOWN"
         matched_prefix = True
     # Cheque deposits
-    elif upper_raw.startswith("CHQ DEP-") or upper_raw.startswith("CHQ DEPOSIT-") or upper_raw.startswith("CHEQUE DEPOSIT-"):
+    elif upper_raw.startswith(("CHQ DEP-", "CHQ DEPOSIT-", "CHEQUE DEPOSIT-")):
         parts = raw_narration.split('-')
         if len(parts) >= 2:
             party = parts[1].strip()
@@ -252,7 +253,7 @@ def parse_transaction(raw_narration: str) -> dict:
         if detected_mode == "UNKNOWN":
             for m in SUPPORTED_MODES:
                 pattern = r'\b' + re.escape(m) + r'\b|/' + re.escape(m) + r'/|-' + re.escape(m) + r'-|^' + re.escape(m) + r'[-/ ]'
-                if re.search(pattern, upper_raw) or upper_raw.startswith(m + "/") or upper_raw.startswith(m + "-") or upper_raw.startswith(m + " "):
+                if re.search(pattern, upper_raw) or upper_raw.startswith((m + "/", m + "-", m + " ")):
                     detected_mode = m
                     break
             mode = detected_mode
@@ -338,3 +339,38 @@ def clean_narration(raw_text: str) -> tuple[str, str]:
             return "Bank Interest Received", res["transaction_mode"]
         return party, res["transaction_mode"]
     return party.title(), res["transaction_mode"]
+
+
+def normalize_date(date_str: str) -> str | None:
+    """
+    Normalize a bank-statement date to ISO format (YYYY-MM-DD).
+
+    Accepts the same day-first formats the parsers handle
+    (DD-MM-YYYY, DD/MM/YYYY, DD-Mon-YYYY, YYYY-MM-DD, YYYY/MM/DD).
+    Returns None when the value cannot be parsed as a date.
+    """
+    if not date_str:
+        return None
+    date_part = str(date_str).strip().replace("\n", " ").split(" ")[0].split("T")[0]
+    for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%d-%b-%Y", "%d-%B-%Y", "%Y-%m-%d", "%Y/%m/%d"):
+        try:
+            return datetime.strptime(date_part, fmt).strftime("%Y-%m-%d")
+        except ValueError:
+            continue
+    return None
+
+
+def clean_amount(value: str) -> float:
+    """
+    Parse a bank-statement amount cell to a float.
+
+    Handles Indian digit grouping (1,00,000.00), currency symbols and
+    CR/DR suffixes. Returns 0.0 when no number can be parsed.
+    """
+    if value is None:
+        return 0.0
+    cleaned = re.sub(r"[^\d.\-]", "", str(value).replace(",", "").strip())
+    try:
+        return float(cleaned) if cleaned not in ("", "-", ".") else 0.0
+    except ValueError:
+        return 0.0

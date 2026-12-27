@@ -31,8 +31,8 @@ export default function LoginPage() {
         document.cookie = `sb-refresh-token=${data.session.refresh_token}; path=/; max-age=${data.session.expires_in}; SameSite=Lax; Secure`;
         router.push('/dashboard');
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to sign in. Please check credentials.');
+    } catch (err) {
+      setErrorMsg((err instanceof Error ? err.message : '') || 'Failed to sign in. Please check credentials.');
     } finally {
       setLoading(false);
     }
@@ -102,7 +102,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 text-center text-xs text-slate-500">
-            Don't have an account?{' '}
+            Don&apos;t have an account?{' '}
             <Link href="/auth/signup" className="text-violet-400 hover:underline">
               Create an organization
             </Link>

@@ -39,8 +39,8 @@ export default function SignupPage() {
       } else {
         setErrorMsg('Verification link sent to email. Please verify and log in.');
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to register account.');
+    } catch (err) {
+      setErrorMsg((err instanceof Error ? err.message : '') || 'Failed to register account.');
     } finally {
       setLoading(false);
     }

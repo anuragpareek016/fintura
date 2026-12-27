@@ -1,20 +1,21 @@
+import json
 import os
 import re
-import json
 import tempfile
 import traceback
+from datetime import datetime
+
 import pandas as pd
 import pdfplumber
-from datetime import datetime
-from fastapi import FastAPI, BackgroundTasks, HTTPException, status
-from pydantic import BaseModel
+from fastapi import BackgroundTasks, FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.db import get_supabase_client
-from app.services.detector import registry
-from app.services.cleaner import clean_narration
-from app.services.ocr import extract_invoice_data
+from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.db import get_supabase_client
+from app.services.cleaner import clean_narration
+from app.services.detector import registry
+from app.services.ocr import extract_invoice_data
 
 app = FastAPI(title="Transaction Intelligence Parser Service", version="1.0.0")
 

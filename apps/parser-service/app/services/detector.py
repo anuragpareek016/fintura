@@ -1,10 +1,11 @@
-from typing import Optional
-from app.parsers.base import BaseBankParser
-from app.parsers.icici_parser import ICICIParser
-from app.parsers.yes_bank_parser import YesBankParser
-from app.parsers.idfc_first_parser import IDFCFirstParser
-from app.parsers.hdfc_parser import HDFCParser
+
 from app.parsers.axis_parser import AxisParser
+from app.parsers.base import BaseBankParser
+from app.parsers.hdfc_parser import HDFCParser
+from app.parsers.icici_parser import ICICIParser
+from app.parsers.idfc_first_parser import IDFCFirstParser
+from app.parsers.yes_bank_parser import YesBankParser
+
 
 class ParserRegistry:
     def __init__(self):
@@ -19,7 +20,7 @@ class ParserRegistry:
     def register(self, parser: BaseBankParser):
         self._parsers.append(parser)
 
-    def detect(self, sample_text: str) -> Optional[BaseBankParser]:
+    def detect(self, sample_text: str) -> BaseBankParser | None:
         """
         Scan first page text to auto-detect bank parser plugin.
         """

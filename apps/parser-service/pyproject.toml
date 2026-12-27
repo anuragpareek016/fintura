@@ -1,0 +1,9 @@
+[tool.ruff]
+# Lint scope for CI. BLE (blind-except) is deliberately not selected:
+# this service catches broad exceptions at file-parsing and external-API
+# boundaries so a bad upload marks its job failed instead of crashing
+# the worker. Everything selected here must pass in CI.
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "PIE"]
