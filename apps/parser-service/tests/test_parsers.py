@@ -1,7 +1,6 @@
-import pytest
-import pandas as pd
 from app.services.cleaner import clean_narration
 from app.services.detector import registry
+
 
 def test_clean_narration_upi():
     # Test typical UPI narration patterns

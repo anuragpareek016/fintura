@@ -141,6 +141,42 @@ export default function ReviewPage({ params }: { params: Promise<{ jobId: string
     return `${party}-${txMode} ${companyFormat} ${dateDDMMYYYY}`;
   };
 
+  const fetchTransactions = async () => {
+    const { data, error } = await supabase
+      .from('transactions')
+      .select('*')
+      .eq('job_id', jobId)
+      .order('created_at', { ascending: true });
+
+    if (!error && data) {
+      setTransactions(data);
+    }
+  };
+
+  const fetchRawGrid = async (filePath: string) => {
+    setFetchingRaw(true);
+    setRawError('');
+    try {
+      const ext = filePath.split('.').pop() || '';
+      const rawJsonPath = filePath.replace(`.${ext}`, '_raw.json');
+      
+      const { data, error } = await supabase.storage
+        .from('statements')
+        .download(rawJsonPath);
+      
+      if (error) throw error;
+      
+      const text = await data.text();
+      const grid = JSON.parse(text) as string[][];
+      setRawGrid(grid);
+    } catch (err) {
+      console.error("Error fetching raw grid:", err);
+      setRawError((err instanceof Error ? err.message : '') || "Failed to load raw statement data.");
+    } finally {
+      setFetchingRaw(false);
+    }
+  };
+
   // 1. Status Polling Loop
   useEffect(() => {
     let intervalId: NodeJS.Timeout;
@@ -182,47 +218,18 @@ export default function ReviewPage({ params }: { params: Promise<{ jobId: string
     };
   }, [jobId, polling]);
 
-  const fetchTransactions = async () => {
-    const { data, error } = await supabase
-      .from('transactions')
-      .select('*')
-      .eq('job_id', jobId)
-      .order('created_at', { ascending: true });
-
-    if (!error && data) {
-      setTransactions(data);
-    }
-  };
-
-  const fetchRawGrid = async (filePath: string) => {
-    setFetchingRaw(true);
-    setRawError('');
-    try {
-      const ext = filePath.split('.').pop() || '';
-      const rawJsonPath = filePath.replace(`.${ext}`, '_raw.json');
-      
-      const { data, error } = await supabase.storage
-        .from('statements')
-        .download(rawJsonPath);
-      
-      if (error) throw error;
-      
-      const text = await data.text();
-      const grid = JSON.parse(text) as string[][];
-      setRawGrid(grid);
-    } catch (err: any) {
-      console.error("Error fetching raw grid:", err);
-      setRawError(err.message || "Failed to load raw statement data.");
-    } finally {
-      setFetchingRaw(false);
-    }
-  };
-
-  // Auto-detect mappings when header row changes or raw grid is loaded
-  useEffect(() => {
-    if (!rawGrid || rawGrid.length <= headerRowIndex) return;
+  // Auto-detect mappings when header row changes or raw grid is loaded.
+  // State is adjusted during render (React docs pattern) instead of in an
+  // effect, so detection runs once per new header row and manual column
+  // choices afterwards are not overwritten.
+  const mappingKey = rawGrid.length > headerRowIndex
+    ? `${headerRowIndex}:${rawGrid[headerRowIndex].join('|')}`
+    : '';
+  const [detectedMappingKey, setDetectedMappingKey] = useState('');
+  if (mappingKey && mappingKey !== detectedMappingKey) {
+    setDetectedMappingKey(mappingKey);
     const headerRow = rawGrid[headerRowIndex];
-    
+
     let dCol = 0;
     let nCol = 1;
     let aCol = -1;
@@ -271,12 +278,12 @@ export default function ReviewPage({ params }: { params: Promise<{ jobId: string
       setDebitColIndex(-1);
       setCreditColIndex(-1);
     }
-  }, [rawGrid, headerRowIndex]);
+  }
 
   const getMappedPreviewRows = () => {
     if (!rawGrid || rawGrid.length <= headerRowIndex + 1) return [];
     
-    const previewRows: any[] = [];
+    const previewRows: { rowIdx: number; date: string; narration: string; amount: number; type: 'CR' | 'DR'; balance: number }[] = [];
     const maxPreview = Math.min(rawGrid.length, headerRowIndex + 6);
     
     for (let rIdx = headerRowIndex + 1; rIdx < maxPreview; rIdx++) {
@@ -367,9 +374,9 @@ export default function ReviewPage({ params }: { params: Promise<{ jobId: string
       setJob(prev => prev ? { ...prev, status: 'PROCESSING' } : null);
       setLoading(true);
       setPolling(true);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error applying mapping:", err);
-      setMappingError(err.message || "Failed to submit mapping.");
+      setMappingError((err instanceof Error ? err.message : '') || "Failed to submit mapping.");
     } finally {
       setIsSubmittingMapping(false);
     }
@@ -1117,7 +1124,7 @@ export default function ReviewPage({ params }: { params: Promise<{ jobId: string
                     </span>
                     <select
                       value={sortOrder}
-                      onChange={(e: any) => setSortOrder(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setSortOrder(e.target.value as 'ASC' | 'DESC')}
                       className="mt-1 w-full rounded-md border border-slate-900 bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-400 outline-none focus:border-violet-500"
                     >
                       <option value="ASC">Ascending (Oldest First)</option>
@@ -1204,7 +1211,7 @@ export default function ReviewPage({ params }: { params: Promise<{ jobId: string
                 <div className="flex items-center space-x-2">
                   <select
                     value={filterMode}
-                    onChange={(e: any) => setFilterMode(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFilterMode(e.target.value as typeof filterMode)}
                     className="rounded-lg border border-slate-900 bg-slate-900/30 px-3 py-1.5 text-[11px] text-slate-300 outline-none"
                   >
                     <option value="ALL">All Modes</option>

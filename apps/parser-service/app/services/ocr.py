@@ -1,9 +1,9 @@
-import os
 import json
 import logging
+import os
+
 import google.generativeai as genai
 from pydantic import BaseModel, Field
-from typing import List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -16,21 +16,21 @@ class InvoiceItemSchema(BaseModel):
     total: float = Field(description="Total cost of the item including tax")
 
 class InvoiceSchema(BaseModel):
-    invoice_number: Optional[str] = Field(description="Invoice number or unique identifier")
-    invoice_date: Optional[str] = Field(description="Invoice date in YYYY-MM-DD format")
-    due_date: Optional[str] = Field(description="Due date in YYYY-MM-DD format")
-    vendor_name: Optional[str] = Field(description="Name of the vendor/seller company")
-    vendor_address: Optional[str] = Field(description="Full billing address of the vendor")
-    vendor_tax_id: Optional[str] = Field(description="GSTIN/VAT/TIN or tax identifier of the vendor")
-    customer_name: Optional[str] = Field(description="Name of the customer/buyer")
-    customer_address: Optional[str] = Field(description="Full billing address of the customer")
-    customer_tax_id: Optional[str] = Field(description="GSTIN/VAT/TIN or tax identifier of the customer")
-    subtotal: Optional[float] = Field(description="Subtotal amount excluding tax")
-    tax_amount: Optional[float] = Field(description="Total tax amount on the invoice")
-    discount: Optional[float] = Field(description="Discount amount applied")
-    total_amount: Optional[float] = Field(description="Grand total amount of the invoice including taxes")
+    invoice_number: str | None = Field(description="Invoice number or unique identifier")
+    invoice_date: str | None = Field(description="Invoice date in YYYY-MM-DD format")
+    due_date: str | None = Field(description="Due date in YYYY-MM-DD format")
+    vendor_name: str | None = Field(description="Name of the vendor/seller company")
+    vendor_address: str | None = Field(description="Full billing address of the vendor")
+    vendor_tax_id: str | None = Field(description="GSTIN/VAT/TIN or tax identifier of the vendor")
+    customer_name: str | None = Field(description="Name of the customer/buyer")
+    customer_address: str | None = Field(description="Full billing address of the customer")
+    customer_tax_id: str | None = Field(description="GSTIN/VAT/TIN or tax identifier of the customer")
+    subtotal: float | None = Field(description="Subtotal amount excluding tax")
+    tax_amount: float | None = Field(description="Total tax amount on the invoice")
+    discount: float | None = Field(description="Discount amount applied")
+    total_amount: float | None = Field(description="Grand total amount of the invoice including taxes")
     currency: str = Field(description="Currency code (e.g. INR, USD, EUR)")
-    items: List[InvoiceItemSchema] = Field(description="List of individual line items on the invoice")
+    items: list[InvoiceItemSchema] = Field(description="List of individual line items on the invoice")
 
 def extract_invoice_data(file_bytes: bytes, mime_type: str) -> dict:
     """

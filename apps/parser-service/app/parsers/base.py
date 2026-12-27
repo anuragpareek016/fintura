@@ -1,7 +1,9 @@
 import re
 from abc import ABC, abstractmethod
-import pandas as pd
 from datetime import datetime
+
+import pandas as pd
+
 
 class BaseBankParser(ABC):
     @abstractmethod
@@ -9,14 +11,12 @@ class BaseBankParser(ABC):
         """
         Analyze raw text from page 1 to check if format belongs to this bank.
         """
-        pass
 
     @abstractmethod
     def parse(self, file_path: str) -> pd.DataFrame:
         """
         Extract statements and return DataFrame.
         """
-        pass
 
     @abstractmethod
     def validate(self, df: pd.DataFrame) -> bool:
@@ -24,14 +24,12 @@ class BaseBankParser(ABC):
         Validate that the parsed DataFrame contains all required columns:
         ['transaction_date', 'raw_narration', 'amount', 'type', 'running_balance']
         """
-        pass
 
     @abstractmethod
     def normalize(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Normalize the parsed DataFrame to standardized formats.
         """
-        pass
 
     def clean_float(self, val: any) -> float:
         """

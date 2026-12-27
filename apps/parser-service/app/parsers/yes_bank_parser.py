@@ -1,8 +1,9 @@
-import re
-import pandas as pd
 import logging
+import re
+
+import pandas as pd
 import pdfplumber
-from datetime import datetime
+
 from app.parsers.base import BaseBankParser
 
 logger = logging.getLogger(__name__)
